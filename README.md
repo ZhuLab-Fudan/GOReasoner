@@ -277,19 +277,6 @@ The table below summarizes the **manuscript-reported** performance of GOReasoner
 
 ---
 
-## Citation
-
-If you find GOReasoner useful in your research, please cite our manuscript:
-
-```bibtex
-@article{goreasoner2026,
-  title   = {GOReasoner: Enabling Evidence-Grounded Verification for Protein Function Annotation with LLM},
-  author  = {Yan, Hanyuan and Zhu, Shanfeng and others},
-  journal = {Cell Systems (in revision)},
-  year    = {2026}
-}
-```
-
 ## License
 
 This project is released for academic and research use. Please refer to the repository license file and upstream model license (`Qwen/Qwen3-8B`) for full terms.
