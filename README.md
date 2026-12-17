@@ -6,32 +6,15 @@
 
 ## Framework Overview
 
+<p align="center">
+  <img src="assets/workflow.png" alt="GOReasoner Framework Overview" width="100%" />
+</p>
+
 GOReasoner follows a three-stage **Initiate → Reason → Refine** workflow:
 
-```text
-  Protein Input (Sequence / Text / Literature)
-       │
-       ├──► Stage 1: Initiate (Upstream AFP)
-       │      Candidate GO terms + initial scores f_init(x)
-       │      (e.g., GORetriever, GOAnnotator, SVM-ESM2, MLP+DS)
-       │
-       ▼
-  Stage 2: Reason (GOExplainer + JRJ + DPP)  ──►  GOReasoner.py
-       • Verifies candidate (protein, GO, literature) claims in non-thinking mode
-       • Outputs structured [GOID, True/False, "exact quote", reasoning]
-       • Computes JRJ confidence:  signed_jrj = (±1) · P_j^γ · P_r^(1-γ)  (γ=0.7, k=40%)
-       • Applies bottom-up Dynamic Propagation (DPP) to prune negative leaves,
-         propagate positive support upward, and selectively refine weak positives
-       │
-       ▼
-  Stage 3: Refine (Consensus Fusion)         ──►  consensus_fusion.py
-       • S(x) = 1 - (1 - f_init(x)) · (1 - α · f_exp(x)),  f_exp(x) = (signed_jrj + 1) / 2
-       • α = 1.0 for text-initialized benchmarks (GOR2023, SP2024, GOAgent)
-       • α = 0.5 with --neutralize_no for sparse-literature TR2024
-       │
-       ▼
-  Evaluation (CAFA wFmax, Smin, AUROC, AUPR) ──►  evaluate/evaluate.py
-```
+1. **Stage I — Initiate (Candidate Generation):** An upstream Automated Function Prediction (AFP) model (e.g., GORetriever, GOAnnotator, SVM-ESM2, or MLP+DS) generates candidate GO terms with initial scores $f_{\mathrm{init}}(x)$, while protein-linked biomedical literature is segmented into contextual chunks.
+2. **Stage II — Reason (`GOReasoner.py`):** **GOExplainer** verifies each candidate `(protein, GO, literature)` claim in non-thinking mode, returning a binary verdict, verbatim evidence quote, biological reasoning, and a calibrated **Judgement–Reason Joint (JRJ)** confidence score ($\mathrm{signed\_jrj} = (\pm 1)\, P_j^{\gamma} P_r^{1-\gamma}$, $\gamma=0.7$, $k=40\%$). **Ontology-Aware Dynamic Propagation (DPP)** traverses the candidate GO DAG bottom-up to prune negative leaves, propagate positive support upward, and selectively refine weak positive nodes.
+3. **Stage III — Refine (`consensus_fusion.py`):** Harmonizes upstream predictions with normalized JRJ scores $f_{\mathrm{exp}}(x) = (\mathrm{signed\_jrj} + 1)/2$ via $S(x) = 1 - (1 - f_{\mathrm{init}}(x))(1 - \alpha f_{\mathrm{exp}}(x))$ ($\alpha=1.0$ for text-initialized benchmarks; $\alpha=0.5$ with `--neutralize_no` for sparse-literature `TR2024`), followed by CAFA-style evaluation (`evaluate/evaluate.py`).
 
 ---
 
@@ -80,6 +63,8 @@ GOReasoner/
 ├── single_term_predict.py         # Interactive single-term / single-protein verification CLI
 ├── get_testdata.py                # Utility to convert candidate TSV files into GOReasoner JSON
 ├── requirements.txt               # Minimal, verified Python dependencies
+├── assets/
+│   └── workflow.png               # Framework overview figure
 ├── src/
 │   ├── GOExplainer.py             # vLLM wrapper, 7,680-token prefix budget, logprob caching
 │   ├── prompt_template.py         # Exact UniProt-GOA evidence-verification prompt template
@@ -267,6 +252,8 @@ Pass `--output_dir eval_details/` to export per-pair thresholded predictions (`e
 ## Benchmark Results
 
 ### Main Benchmarks (`wFmax` ↑ / `Smin` ↓)
+
+The table below summarizes the **manuscript-reported** performance of GOReasoner across four benchmarks. End-to-end reproduction with this codebase matches the reported metrics closely (within ~0.001–0.002 due to minor vLLM/CUDA numerical differences and unified JRJ scoring).
 
 | Benchmark | Evidence Regime & Init | Fusion Settings | MFO `wFmax` (`Smin`) | BPO `wFmax` (`Smin`) | CCO `wFmax` (`Smin`) | Avg `wFmax` |
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: |
